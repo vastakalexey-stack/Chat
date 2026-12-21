@@ -92,7 +92,10 @@ private fun LocalAiScreen(activity: Activity, onSpeak: (String) -> Unit) {
                 try {
                     val file = modelStore.importModel(uri)
                     status = "Загружаю модель в память телефона…"
-                    val history = withContext(Dispatchers.IO) { memoryStore.recentTurns(16) }
+                    val history = withContext(Dispatchers.IO) {
+                        memoryStore.repairHistory()
+                        memoryStore.recentTurns(16)
+                    }
                     runtime.load(file, history)
                     modelReady = true
                     status = "ИИ работает локально · интернет для ответов не нужен"
@@ -107,7 +110,10 @@ private fun LocalAiScreen(activity: Activity, onSpeak: (String) -> Unit) {
     }
 
     LaunchedEffect(Unit) {
-        val history = withContext(Dispatchers.IO) { memoryStore.recentTurns(40) }
+        val history = withContext(Dispatchers.IO) {
+            memoryStore.repairHistory()
+            memoryStore.recentTurns(40)
+        }
         messages.clear()
         history.forEach { turn ->
             messages.add(ChatLine(if (turn.role == "user") "Ты" else "AI", turn.content))
