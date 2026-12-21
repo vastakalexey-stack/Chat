@@ -60,6 +60,6 @@ internal class ChatGptTokenManager(context: Context) {
             scopes = newScopes
         )
         store.save(updated)
-        updated
+        return updated
     }
 }
