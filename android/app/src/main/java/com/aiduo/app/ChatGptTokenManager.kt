@@ -57,8 +57,7 @@ internal class ChatGptTokenManager(context: Context) {
             accessToken = access,
             refreshToken = rotatedRefresh,
             expiresAtEpochSeconds = System.currentTimeMillis() / 1000L + json.optLong("expires_in", 3600L),
-            scopes = newScopes,
-            idToken = json.optString("id_token").ifBlank { current.idToken }
+            scopes = newScopes
         )
         store.save(updated)
         updated
