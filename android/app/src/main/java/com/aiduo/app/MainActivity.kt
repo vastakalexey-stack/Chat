@@ -80,7 +80,7 @@ fun AiDuoScreen(activity: Activity, onSpeak: (String) -> Unit) {
     var pageContext by remember { mutableStateOf("") }
     var showPhoneControls by remember { mutableStateOf(false) }
     var showWifiDiagnostics by remember { mutableStateOf(false) }
-    var showMemory by remember { mutableStateOf(false) }
+    var showMemory by remember { mutableStateOf(false) }\n    var showAppDiagnostics by remember { mutableStateOf(false) }
     var chatGptBusy by remember { mutableStateOf(false) }
     var chatGptConnected by remember { mutableStateOf(false) }
     var useChatGpt by remember { mutableStateOf(false) }
@@ -228,6 +228,12 @@ fun AiDuoScreen(activity: Activity, onSpeak: (String) -> Unit) {
             }
             if (showMemory) {
                 LocalMemoryPanel(activity.applicationContext)
+            }
+            TextButton(onClick = { showAppDiagnostics = !showAppDiagnostics }) {
+                Text(if (showAppDiagnostics) "Скрыть проверку приложений" else "Подключённые приложения и проверки")
+            }
+            if (showAppDiagnostics) {
+                AppDiagnosticsPanel(activity.applicationContext)
             }
             if (pageContext.isNotBlank()) {
                 Text("Страница загружена для анализа Яндексом", color = Green, fontSize = 11.sp)
