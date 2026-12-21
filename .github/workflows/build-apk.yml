@@ -1,10 +1,9 @@
 name: Build AI Duo APK
-# CI build config
 
 on:
   workflow_dispatch:
   push:
-    branches: [ main, hybrid-assistant-foundation ]
+    branches: [ main, hybrid-assistant-foundation, on-device-local-ai ]
     paths:
       - "android/**"
       - ".github/workflows/build-apk.yml"
@@ -39,7 +38,7 @@ jobs:
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
         with:
-          gradle-version: "8.9"
+          gradle-version: "8.11.1"
 
       - name: Run unit tests
         working-directory: android
@@ -55,7 +54,7 @@ jobs:
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: AI-Duo-debug-apk
+          name: AI-Duo-local-debug-apk
           path: android/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
           retention-days: 14
