@@ -128,6 +128,18 @@ Important implementation constraints:
 - GitHub Actions has queued/running builds for the branch. A successful test/build result and APK artifact are not yet confirmed.
 - No OAuth code exchange, ID-token verification, encrypted token storage, model request, or user-facing ChatGPT login has been shipped yet. Those remain blocked until the next secure implementation stages are complete.
 
+## Progress update (2026-12-21, implementation pass 2)
+
+- Added a native Android sign-in manager using Chrome Custom Tabs and a temporary loopback HTTP listener bound to `127.0.0.1`; it enforces the exact `/auth/callback` path and a one-time state check.
+- Added authorization-code exchange against the documented OpenAI token endpoint. First registration requires the newly issued `oaiapp_...` client ID; returning registration retains the saved client ID and rejects a different callback client ID.
+- Added OpenID discovery/JWKS-backed ID-token signature verification plus issuer, audience, expiry, not-before, authorized-party (when multiple audiences are present), and nonce checks.
+- Added an Android Keystore AES-GCM credential vault. An unreadable existing record now fails closed rather than silently starting a new registration.
+- Added rotating refresh-token handling and a direct public Responses API provider. It requests account-specific models, sends `store:false` and `stream:true`, and only returns text after `response.completed`.
+- Added a ChatGPT mode to the existing UI, restores the local connection state on launch, and provides a local disconnect control.
+- Added a browser return link after the loopback callback.
+- CI caught two issues: the initial test attempted to use Android's mocked `Uri` class in a JVM unit test, and the initially selected Nimbus artifact version was not published. The URL builder is now pure JVM code and the dependency is set to published Nimbus 9.47.
+- Latest CI runs are in progress/pending; this complete implementation pass has not yet been confirmed by a successful build or device test. OAuth provider availability and actual plan entitlement still require a real user sign-in on the Pixel 10a.
+
 ## Immediate next technical task
 
 Implement the native Android authorization manager against the documented loopback OAuth flow, including PKCE, state/nonce validation, OIDC JWKS signature verification, encrypted credential persistence, refresh, account switching, and disconnect. Add protocol tests before connecting the UI. Then implement the ChatGPT Responses provider and adapt the existing Yandex/GigaChat backend as a separate provider. Do not select or bundle a local model until an on-device benchmark on the target phone has established a safe memory/thermal budget.
