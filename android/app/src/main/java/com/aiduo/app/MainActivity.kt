@@ -79,6 +79,7 @@ fun AiDuoScreen(activity: Activity, onSpeak: (String) -> Unit) {
     var error by remember { mutableStateOf<String?>(null) }
     var pageContext by remember { mutableStateOf("") }
     var showPhoneControls by remember { mutableStateOf(false) }
+    var showWifiDiagnostics by remember { mutableStateOf(false) }
     var chatGptBusy by remember { mutableStateOf(false) }
     var chatGptConnected by remember { mutableStateOf(false) }
     var useChatGpt by remember { mutableStateOf(false) }
@@ -199,6 +200,12 @@ fun AiDuoScreen(activity: Activity, onSpeak: (String) -> Unit) {
             }
             if (showPhoneControls) {
                 PhoneAssistantPanel()
+            }
+            TextButton(onClick = { showWifiDiagnostics = !showWifiDiagnostics }) {
+                Text(if (showWifiDiagnostics) "Скрыть диагностику Wi-Fi" else "Проверка Wi-Fi и роутера")
+            }
+            if (showWifiDiagnostics) {
+                WifiDiagnosticsPanel(activity.applicationContext)
             }
             if (pageContext.isNotBlank()) {
                 Text("Страница загружена для анализа Яндексом", color = Green, fontSize = 11.sp)
