@@ -9,6 +9,10 @@ on:
       - "android/**"
       - ".github/workflows/build-apk.yml"
 
+concurrency:
+  group: android-ci-${{ github.ref }}
+  cancel-in-progress: true
+
 permissions:
   contents: read
 
