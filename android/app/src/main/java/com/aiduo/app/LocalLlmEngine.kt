@@ -49,6 +49,30 @@ internal class LocalModelStore(private val context: Context) {
     }
 }
 
+internal fun normalizeConversationHistory(history: List<StoredTurn>, maxTurns: Int = 16): List<StoredTurn> {
+    val normalized = mutableListOf<StoredTurn>()
+    for (turn in history) {
+        val role = turn.role.lowercase()
+        if (role != "user" && role != "assistant") continue
+        val clean = turn.content.trim()
+        if (clean.isBlank()) continue
+        if (normalized.isEmpty() && role != "user") continue
+        if (normalized.lastOrNull()?.role == role) {
+            // A retry after a failed request can leave two user turns in storage.
+            // Keep the newest one rather than passing an invalid role sequence to LiteRT-LM.
+            normalized[normalized.lastIndex] = StoredTurn(role, clean)
+        } else {
+            normalized.add(StoredTurn(role, clean))
+        }
+    }
+    // Only completed exchanges belong in the native conversation history.
+    if (normalized.lastOrNull()?.role == "user") normalized.removeAt(normalized.lastIndex)
+    val bounded = normalized.takeLast(maxTurns.coerceAtLeast(2))
+    val firstUser = bounded.indexOfFirst { it.role == "user" }
+    return if (firstUser < 0) emptyList() else bounded.drop(firstUser)
+        .let { turns -> if (turns.lastOrNull()?.role == "user") turns.dropLast(1) else turns }
+}
+
 internal class LocalLlmEngine(private val context: Context) {
     private val mutex = Mutex()
     private var engine: Engine? = null
@@ -69,7 +93,7 @@ internal class LocalLlmEngine(private val context: Context) {
             )
             try {
                 candidate.initialize()
-                val initial = history.takeLast(16).mapNotNull { turn ->
+                val initial = normalizeConversationHistory(history).mapNotNull { turn ->
                     when (turn.role) {
                         "user" -> Message.user(turn.content)
                         "assistant" -> Message.model(turn.content)
