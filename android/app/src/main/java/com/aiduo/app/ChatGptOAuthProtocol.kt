@@ -1,7 +1,7 @@
 package com.aiduo.app
 
-import android.net.Uri
 import java.net.URLDecoder
+import java.net.URLEncoder
 import java.nio.charset.StandardCharsets
 import java.security.MessageDigest
 import java.security.SecureRandom
@@ -53,23 +53,29 @@ internal object ChatGptOAuthProtocol {
 
     fun authorizationUrl(attempt: Attempt, appName: String): String {
         require(appName.isNotBlank())
-        val builder = Uri.parse(AUTHORIZE_ENDPOINT).buildUpon()
-            .appendQueryParameter("client_id", attempt.issuedClientId ?: "dynamic_agent_client")
-            .appendQueryParameter("redirect_uri", attempt.redirectUri)
-            .appendQueryParameter("response_type", "code")
-            .appendQueryParameter("scope", "openid profile email offline_access resource.invoke chatgpt.tokens.use.direct")
-            .appendQueryParameter("resource", RESOURCE)
-            .appendQueryParameter("state", attempt.state)
-            .appendQueryParameter("nonce", attempt.nonce)
-            .appendQueryParameter("code_challenge_method", "S256")
-            .appendQueryParameter("code_challenge", attempt.codeChallenge)
+        val params = linkedMapOf(
+            "client_id" to (attempt.issuedClientId ?: "dynamic_agent_client"),
+            "redirect_uri" to attempt.redirectUri,
+            "response_type" to "code",
+            "scope" to "openid profile email offline_access resource.invoke chatgpt.tokens.use.direct",
+            "resource" to RESOURCE,
+            "state" to attempt.state,
+            "nonce" to attempt.nonce,
+            "code_challenge_method" to "S256",
+            "code_challenge" to attempt.codeChallenge
+        )
         if (attempt.issuedClientId == null) {
-            builder.appendQueryParameter("agent_name_hint", appName)
-            builder.appendQueryParameter("ext_agent_host_id", attempt.hostId)
+            params["agent_name_hint"] = appName
+            params["ext_agent_host_id"] = attempt.hostId
         }
-        return builder.build().toString()
+        val query = params.entries.joinToString("&") {
+            encode(it.key) + "=" + encode(it.value)
+        }
+        return "$AUTHORIZE_ENDPOINT?$query"
     }
 
+    private fun encode(value: String): String =
+        URLEncoder.encode(value, StandardCharsets.UTF_8.name()).replace("+", "%20")
     /**
      * Parses a raw HTTP query string. Duplicate security-sensitive parameters
      * are rejected, and state is compared in constant time.
