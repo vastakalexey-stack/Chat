@@ -78,7 +78,7 @@ internal class LocalLlmEngine(private val context: Context) {
     private var engine: Engine? = null
     private var conversation: Conversation? = null
 
-    suspend fun load(modelFile: File, history: List<StoredTurn> = emptyList()) = mutex.withLock {
+    suspend fun load(modelFile: File) = mutex.withLock {
         kotlinx.coroutines.withContext(Dispatchers.IO) {
             closeInternal()
             require(modelFile.exists() && modelFile.length() > 100_000_000L) {
@@ -93,13 +93,6 @@ internal class LocalLlmEngine(private val context: Context) {
             )
             try {
                 candidate.initialize()
-                val initial = normalizeConversationHistory(history).mapNotNull { turn ->
-                    when (turn.role) {
-                        "user" -> Message.user(turn.content)
-                        "assistant" -> Message.model(turn.content)
-                        else -> null
-                    }
-                }
                 val chat = candidate.createConversation(
                     ConversationConfig(
                         systemInstruction = Contents.of(
@@ -108,7 +101,7 @@ internal class LocalLlmEngine(private val context: Context) {
                                 "Не утверждай, что имеешь доступ к интернету или функциям телефона, если его нет. " +
                                 "Если не знаешь — прямо скажи."
                         ),
-                        initialMessages = initial,
+                        initialMessages = emptyList(),
                         samplerConfig = SamplerConfig(topK = 40, topP = 0.9, temperature = 0.7)
                     )
                 )
