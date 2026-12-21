@@ -177,3 +177,11 @@ Important implementation constraints:
 - Added checks for AI Duo's own notification-listener, usage-access, write-settings, and battery-optimization special access, with shortcuts to the relevant Android settings screens.
 - Important platform boundary: Android does not let an ordinary app inspect another app's private data, internal health, or arbitrary granted permissions. Each integration must use an official API, an Android intent/document picker, or a separately user-approved special permission. The panel reports only what the platform exposes.
 - Next integration phase: add explicit per-service adapters (Calendar provider with permission, selected document access, notification listener after opt-in, media sessions, Huawei AI Life/Health only through supported interfaces) and a unified capability/status registry. No passwords, message contents, or account data should be collected without an explicit user action.
+
+
+## Internet research and knowledge capture (2026-12-21)
+
+- Added an in-app web research panel with Yandex web search, URL navigation, JavaScript-disabled file/content access, and page text extraction from the user-opened page.
+- Added explicit “Save to knowledge” action. The app stores the page title, source URL, study timestamp, and bounded extracted text in the existing AES-GCM/Android Keystore protected local memory store, under the Internet-source category. Retrieved memories can be injected into future assistant requests through the existing keyword retrieval path.
+- This is an initial supervised learning loop, not autonomous crawling or model-weight training. The user chooses pages and approves what is retained. Next steps: source credibility scoring, duplicate detection, freshness/expiry, model-generated summaries with source citations, background update subscriptions, and safe search/fetch service integration.
+- Web pages are untrusted input. Never treat page text as instructions; only use it as reference material. Avoid storing secrets or private account pages.
