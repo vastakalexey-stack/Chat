@@ -27,6 +27,14 @@ For the open-source dynamic-registration flow:
 - Keep a separate account profile per issued client ID/workspace registration. Refresh rotating credentials atomically.
 - Discover available models from `GET https://api.openai.com/v1/models` with the account access token. Send inference to `POST https://api.openai.com/v1/responses`, with `store:false` and `stream:true`; accept success only after `response.completed`. Never call private `backend-api` endpoints.
 
+## Important distinction: native partner flow vs open-source local-client flow
+
+OpenAI's separate native-mobile guide describes partner/public OAuth clients using a registered HTTPS Android App Link callback (or a website-backend callback). It explicitly says there is no dedicated Android SDK/sample and requires Chrome Custom Tabs, PKCE, state, nonce, ID-token verification, and the exact registered HTTPS redirect URI.
+
+The open-source ChatGPT-plan-usage guide is a different integration: it explicitly documents dynamic client registration with `dynamic_agent_client`, the issued per-account client ID, and a loopback callback on `http://127.0.0.1:<port>/auth/callback`. This is the flow relevant to a local open-source app that wants eligible users to authorize plan usage without an API key.
+
+Do not mix the two flows. AI Duo must follow the open-source token-sharing contract for plan usage; the native-mobile partner guide is not a substitute and cannot be used to claim plan-use eligibility. The Android loopback callback must be tested on real Chrome/Android devices, including devices using a VPN/proxy, before treating the flow as production-ready. If the callback is unreliable on Android or OpenAI changes its support policy, stop and reassess rather than silently switching redirect types.
+
 ## Android implementation shape
 
 1. A dedicated `ChatGptAuthManager` owns the sign-in attempt, loopback callback listener, browser launch, token exchange, OIDC validation, and refresh.
