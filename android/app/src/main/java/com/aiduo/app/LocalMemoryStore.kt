@@ -62,6 +62,31 @@ internal class LocalMemoryStore(context: Context) : SQLiteOpenHelper(
         )
     }
 
+    fun saveExchange(userText: String, assistantText: String) {
+        if (userText.isBlank() || assistantText.isBlank()) return
+        val db = writableDatabase
+        db.beginTransaction()
+        try {
+            insertTurn(db, "user", userText)
+            insertTurn(db, "assistant", assistantText)
+            db.execSQL(
+                "DELETE FROM turns WHERE id NOT IN (SELECT id FROM turns ORDER BY id DESC LIMIT 300)"
+            )
+            db.setTransactionSuccessful()
+        } finally {
+            db.endTransaction()
+        }
+    }
+
+    private fun insertTurn(db: SQLiteDatabase, role: String, content: String) {
+        val values = ContentValues().apply {
+            put("role", role)
+            put("content", encrypt(content.take(12000)))
+            put("created_at", System.currentTimeMillis())
+        }
+        db.insertOrThrow("turns", null, values)
+    }
+
     fun recentTurns(limit: Int = 24): List<StoredTurn> {
         val result = mutableListOf<StoredTurn>()
         readableDatabase.rawQuery(
