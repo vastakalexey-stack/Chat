@@ -112,6 +112,13 @@ Important implementation constraints:
 - Measure RAM, battery, thermal behavior, latency, and offline capability.
 - Add tests, privacy disclosures, export/delete controls, and signed release build.
 
+## Progress update (2026-12-21)
+
+- Added `docs/ANDROID_CHATGPT_AUTH_DESIGN.md` with the official Android-compatible open-source OAuth flow, loopback callback contract, scopes, token exchange, OIDC validation, credential protection, and test matrix.
+- Added `AiProvider.kt` with the first provider-neutral contract. Existing chat behavior is not yet migrated to it.
+- Updated the APK workflow so pushes to `hybrid-assistant-foundation` are eligible for CI builds as well as `main`. A workflow run has not yet been confirmed.
+- Confirmed the official Android guidance: use Chrome Custom Tabs/system browser; OpenAI does not publish a dedicated native Android SDK or sample. The open-source plan-usage registration flow documents a loopback callback bound to `127.0.0.1`.
+
 ## Immediate next technical task
 
-Inspect the complete Android UI and Gradle configuration, then introduce a small provider abstraction without changing existing behavior. In parallel, prototype and validate the official ChatGPT account authorization path for Android. Do not select or bundle a local model until an on-device benchmark on the target phone has established a safe memory/thermal budget.
+Implement the native Android authorization manager against the documented loopback OAuth flow, including PKCE, state/nonce validation, OIDC JWKS signature verification, encrypted credential persistence, refresh, account switching, and disconnect. Add protocol tests before connecting the UI. Then implement the ChatGPT Responses provider and adapt the existing Yandex/GigaChat backend as a separate provider. Do not select or bundle a local model until an on-device benchmark on the target phone has established a safe memory/thermal budget.
