@@ -80,12 +80,29 @@ fun AiDuoScreen(activity: Activity, onSpeak: (String) -> Unit) {
     var pageContext by remember { mutableStateOf("") }
     var showPhoneControls by remember { mutableStateOf(false) }
     var chatGptBusy by remember { mutableStateOf(false) }
+    var chatGptConnected by remember { mutableStateOf(false) }
     var useChatGpt by remember { mutableStateOf(false) }
     var chatGptStatus by remember { mutableStateOf("ChatGPT не подключён") }
     val browserView = remember { mutableStateOf<WebView?>(null) }
     val history = remember { mutableStateListOf<Pair<String, String>>() }
     val lines = remember {
         mutableStateListOf(ChatLine("AI Duo", "Привет! Я объединяю YandexGPT и GigaChat. Напиши вопрос или нажми на микрофон."))
+    }
+
+    LaunchedEffect(Unit) {
+        try {
+            val saved = ChatGptCredentialStore(activity).read()
+            if (saved != null) {
+                chatGptConnected = true
+                chatGptStatus = if ("chatgpt.tokens.use.direct" in saved.scopes) {
+                    "ChatGPT подключён · " + saved.email
+                } else {
+                    "Аккаунт ChatGPT подключён, но доступ к плану не разрешён"
+                }
+            }
+        } catch (e: Exception) {
+            chatGptStatus = "Требуется повторное подключение ChatGPT"
+        }
     }
 
     val speechLauncher = rememberLauncherForActivityResult(
@@ -123,6 +140,7 @@ fun AiDuoScreen(activity: Activity, onSpeak: (String) -> Unit) {
                             try {
                                 when (val result = ChatGptSignInManager(activity).signIn()) {
                                     is ChatGptSignInResult.Connected -> {
+                                        chatGptConnected = true
                                         chatGptStatus = if (result.planUsageEnabled) {
                                             "ChatGPT подключён · использование плана разрешено"
                                         } else {
@@ -138,7 +156,20 @@ fun AiDuoScreen(activity: Activity, onSpeak: (String) -> Unit) {
                         }
                     }
                 ) {
-                    Text(if (chatGptBusy) "Ожидание…" else "Войти через ChatGPT")
+                    Text(if (chatGptBusy) "Ожидание…" else if (chatGptConnected) "Переподключить" else "Войти через ChatGPT")
+                }
+                if (chatGptConnected) {
+                    TextButton(onClick = {
+                        try {
+                            ChatGptCredentialStore(activity).clear()
+                            chatGptConnected = false
+                            chatGptStatus = "ChatGPT отключён на этом устройстве"
+                        } catch (e: Exception) {
+                            error = e.message ?: "Не удалось удалить локальное подключение."
+                        }
+                    }) {
+                        Text("Отключить")
+                    }
                 }
             }
             Spacer(Modifier.height(12.dp))
