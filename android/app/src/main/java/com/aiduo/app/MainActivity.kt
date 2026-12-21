@@ -79,6 +79,10 @@ private fun LocalAiScreen(activity: Activity, onSpeak: (String) -> Unit) {
     var error by remember { mutableStateOf<String?>(null) }
     var showMemory by remember { mutableStateOf(false) }
 
+    DisposableEffect(runtime) {
+        onDispose { scope.launch { runtime.close() } }
+    }
+
     val modelPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri: Uri? ->
         if (uri != null) {
             scope.launch {
@@ -140,6 +144,17 @@ private fun LocalAiScreen(activity: Activity, onSpeak: (String) -> Unit) {
         error = null
         scope.launch {
             try {
+                val explicitMemory = LocalMemoryStore.explicitMemoryRequest(text)
+                if (explicitMemory != null) {
+                    val confirmation = "Сохранил в локальную память: $explicitMemory"
+                    withContext(Dispatchers.IO) {
+                        memoryStore.remember(explicitMemory)
+                        memoryStore.saveTurn("user", text)
+                        memoryStore.saveTurn("assistant", confirmation)
+                    }
+                    messages.add(ChatLine("AI", confirmation))
+                    return@launch
+                }
                 withContext(Dispatchers.IO) { memoryStore.saveTurn("user", text) }
                 val memoryContext = withContext(Dispatchers.IO) { memoryStore.relevantMemoryContext(text) }
                 val prompt = if (memoryContext.isBlank()) text else
