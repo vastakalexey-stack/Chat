@@ -176,6 +176,13 @@ class ChatGptSignInManager(private val activity: Activity) {
         if (claims.expirationTime == null || claims.expirationTime.time / 1000L <= now) {
             throw IllegalStateException("ID token has expired.")
         }
+        val notBefore = claims.notBeforeTime
+        if (notBefore != null && notBefore.time / 1000L > now) {
+            throw IllegalStateException("ID token is not valid yet.")
+        }
+        if (claims.audience.size > 1 && claims.getStringClaim("azp") != clientId) {
+            throw IllegalStateException("Invalid ID-token authorized party.")
+        }
         if (claims.getStringClaim("nonce") != expectedNonce) throw IllegalStateException("Invalid ID-token nonce.")
         val subject = claims.subject?.takeIf { it.isNotBlank() } ?: throw IllegalStateException("ID token has no subject.")
         val email = runCatching { claims.getStringClaim("email").orEmpty() }.getOrDefault("")
