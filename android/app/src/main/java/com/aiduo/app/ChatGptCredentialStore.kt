@@ -26,16 +26,19 @@ internal class ChatGptCredentialStore(context: Context) {
 
     fun read(): ChatGptCredentials? {
         val encoded = prefs.getString("credentials", null) ?: return null
-        return runCatching {
+        return try {
             val packed = Base64.decode(encoded, Base64.NO_WRAP)
+            require(packed.isNotEmpty()) { "Encrypted credential record is empty." }
             val ivSize = packed[0].toInt()
-            require(ivSize in 12..16)
+            require(ivSize in 12..16 && packed.size > 1 + ivSize) { "Encrypted credential record is malformed." }
             val iv = packed.copyOfRange(1, 1 + ivSize)
             val ciphertext = packed.copyOfRange(1 + ivSize, packed.size)
             val cipher = Cipher.getInstance("AES/GCM/NoPadding")
             cipher.init(Cipher.DECRYPT_MODE, getOrCreateKey(), GCMParameterSpec(128, iv))
             fromJson(String(cipher.doFinal(ciphertext), Charsets.UTF_8))
-        }.getOrNull()
+        } catch (error: Exception) {
+            throw IllegalStateException("Saved ChatGPT credentials could not be decrypted. Sign out and reconnect.", error)
+        }
     }
 
     fun save(credentials: ChatGptCredentials) {
