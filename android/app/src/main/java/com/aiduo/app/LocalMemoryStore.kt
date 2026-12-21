@@ -100,6 +100,22 @@ internal class LocalMemoryStore(context: Context) : SQLiteOpenHelper(
         return result.asReversed()
     }
 
+    // Remove malformed legacy turns left by earlier builds while preserving completed exchanges.
+    fun repairHistory() {
+        val db = writableDatabase
+        val current = recentTurns(300)
+        val repaired = normalizeConversationHistory(current, maxTurns = 300)
+        if (current == repaired) return
+        db.beginTransaction()
+        try {
+            db.delete("turns", null, null)
+            repaired.forEach { turn -> insertTurn(db, turn.role, turn.content) }
+            db.setTransactionSuccessful()
+        } finally {
+            db.endTransaction()
+        }
+    }
+
     fun remember(content: String, category: String = "Общее"): Long {
         val clean = content.trim().take(4000)
         require(clean.isNotBlank()) { "Нельзя сохранить пустую заметку." }
