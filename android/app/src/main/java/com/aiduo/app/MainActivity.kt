@@ -101,7 +101,8 @@ fun AiDuoScreen(activity: Activity, onSpeak: (String) -> Unit) {
                 }
             }
         } catch (e: Exception) {
-            chatGptStatus = "Требуется повторное подключение ChatGPT"
+            chatGptConnected = true
+            chatGptStatus = "Сохранённые данные ChatGPT повреждены · очистите подключение и войдите снова"
         }
     }
 
