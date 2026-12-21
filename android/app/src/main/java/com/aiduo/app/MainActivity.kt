@@ -80,7 +80,9 @@ fun AiDuoScreen(activity: Activity, onSpeak: (String) -> Unit) {
     var pageContext by remember { mutableStateOf("") }
     var showPhoneControls by remember { mutableStateOf(false) }
     var showWifiDiagnostics by remember { mutableStateOf(false) }
-    var showMemory by remember { mutableStateOf(false) }\n    var showAppDiagnostics by remember { mutableStateOf(false) }\n    var showWebResearch by remember { mutableStateOf(false) }
+    var showMemory by remember { mutableStateOf(false) }
+    var showAppDiagnostics by remember { mutableStateOf(false) }
+    var showWebResearch by remember { mutableStateOf(false) }
     var chatGptBusy by remember { mutableStateOf(false) }
     var chatGptConnected by remember { mutableStateOf(false) }
     var useChatGpt by remember { mutableStateOf(false) }
