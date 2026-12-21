@@ -80,6 +80,7 @@ fun AiDuoScreen(activity: Activity, onSpeak: (String) -> Unit) {
     var pageContext by remember { mutableStateOf("") }
     var showPhoneControls by remember { mutableStateOf(false) }
     var showWifiDiagnostics by remember { mutableStateOf(false) }
+    var showMemory by remember { mutableStateOf(false) }
     var chatGptBusy by remember { mutableStateOf(false) }
     var chatGptConnected by remember { mutableStateOf(false) }
     var useChatGpt by remember { mutableStateOf(false) }
@@ -221,6 +222,12 @@ fun AiDuoScreen(activity: Activity, onSpeak: (String) -> Unit) {
             }
             if (showWifiDiagnostics) {
                 WifiDiagnosticsPanel(activity.applicationContext)
+            }
+            TextButton(onClick = { showMemory = !showMemory }) {
+                Text(if (showMemory) "Скрыть память" else "Моя память")
+            }
+            if (showMemory) {
+                LocalMemoryPanel(activity.applicationContext)
             }
             if (pageContext.isNotBlank()) {
                 Text("Страница загружена для анализа Яндексом", color = Green, fontSize = 11.sp)
