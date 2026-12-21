@@ -1,5 +1,6 @@
 package com.aiduo.app
 
+import android.app.Activity
 import android.content.Intent
 import android.net.Uri
 import android.webkit.WebView
@@ -56,7 +57,7 @@ class MainActivity : ComponentActivity() {
             if (status == TextToSpeech.SUCCESS) tts?.language = Locale("ru", "RU")
         }
         setContent {
-            AiDuoScreen(onSpeak = { tts?.speak(it, TextToSpeech.QUEUE_FLUSH, null, "aiduo") })
+            AiDuoScreen(activity = this, onSpeak = { tts?.speak(it, TextToSpeech.QUEUE_FLUSH, null, "aiduo") })
         }
     }
 
@@ -70,7 +71,7 @@ class MainActivity : ComponentActivity() {
 data class ChatLine(val who: String, val text: String)
 
 @Composable
-fun AiDuoScreen(onSpeak: (String) -> Unit) {
+fun AiDuoScreen(activity: Activity, onSpeak: (String) -> Unit) {
     val scope = rememberCoroutineScope()
     val client = remember { OkHttpClient() }
     var input by remember { mutableStateOf("") }
@@ -78,6 +79,8 @@ fun AiDuoScreen(onSpeak: (String) -> Unit) {
     var error by remember { mutableStateOf<String?>(null) }
     var pageContext by remember { mutableStateOf("") }
     var showPhoneControls by remember { mutableStateOf(false) }
+    var chatGptBusy by remember { mutableStateOf(false) }
+    var chatGptStatus by remember { mutableStateOf("ChatGPT не подключён") }
     val browserView = remember { mutableStateOf<WebView?>(null) }
     val history = remember { mutableStateListOf<Pair<String, String>>() }
     val lines = remember {
@@ -105,7 +108,39 @@ fun AiDuoScreen(onSpeak: (String) -> Unit) {
                     Text("TEAM MODE", color = TextMain, modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp), fontSize = 10.sp)
                 }
             }
-            Spacer(Modifier.height(16.dp))
+            Spacer(Modifier.height(12.dp))
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                Column(Modifier.weight(1f)) {
+                    Text(chatGptStatus, color = if (chatGptStatus.startsWith("ChatGPT подключён")) Green else Muted, fontSize = 11.sp)
+                }
+                Button(
+                    enabled = !chatGptBusy,
+                    onClick = {
+                        chatGptBusy = true
+                        error = null
+                        scope.launch {
+                            try {
+                                when (val result = ChatGptSignInManager(activity).signIn()) {
+                                    is ChatGptSignInResult.Connected -> {
+                                        chatGptStatus = if (result.planUsageEnabled) {
+                                            "ChatGPT подключён · использование плана разрешено"
+                                        } else {
+                                            "Аккаунт подключён · разрешение на использование плана не выдано"
+                                        }
+                                    }
+                                }
+                            } catch (e: Exception) {
+                                error = e.message ?: "Не удалось подключить ChatGPT."
+                            } finally {
+                                chatGptBusy = false
+                            }
+                        }
+                    }
+                ) {
+                    Text(if (chatGptBusy) "Ожидание…" else "Войти через ChatGPT")
+                }
+            }
+            Spacer(Modifier.height(12.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 AiChip("YandexGPT", Blue, Modifier.weight(1f))
                 AiChip("GigaChat", Green, Modifier.weight(1f))
