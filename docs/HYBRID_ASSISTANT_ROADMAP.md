@@ -122,7 +122,7 @@ Important implementation constraints:
 ## Progress update (2026-12-21, continued)
 
 - Added `ChatGptOAuthProtocol.kt`: cryptographic PKCE verifier/challenge generation, authorization URL construction for the open-source dynamic-client flow, and strict callback parsing with constant-time state comparison and duplicate-parameter rejection.
-- Added six unit tests for PKCE, dynamic registration/scopes, valid callback, state mismatch, duplicate state, and consent denial.
+- Added ten unit tests for PKCE, dynamic registration/scopes, stable host ID, returning client registration, valid callback, missing/mismatched state, duplicate callback parameters, and consent denial.
 - Added JUnit to the Android module.
 - Updated CI to run `testDebugUnitTest` before building the debug APK.
 - GitHub Actions has queued/running builds for the branch. A successful test/build result and APK artifact are not yet confirmed.
