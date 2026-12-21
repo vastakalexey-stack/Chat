@@ -160,3 +160,11 @@ Important implementation constraints:
 - Added Android network-state permissions and a diagnostics panel. This does not silently join a Wi-Fi network, log into the router, scan every LAN device, or change router configuration.
 - Next Wi-Fi stage: user-approved connection through Android system Wi-Fi picker; optional router administration through a documented and user-authorized interface. For the user's Huawei WiFi BE3, verify the exact supported management interface before attempting router-specific integration. Never guess admin endpoints or store router passwords in plaintext.
 - Next build gate: run unit tests and assemble the debug APK on the updated branch; no APK or device test is claimed until CI is green.
+
+
+## On-device model runtime decision (research, 2026-12-21)
+
+- Preferred Android-native runtime candidate: Google AI Edge LiteRT-LM Kotlin API. It supports local conversational inference, streaming, and CPU/GPU backends; the model is a separate .litertlm file and should be downloaded only after the user opts in.
+- Pixel 10a official hardware is 8 GB RAM and Google Tensor G4. Start benchmarking with a compact quantized ~1B model rather than assuming a multi-billion-parameter model will be comfortable alongside Android and the assistant UI.
+- Google’s sample describes a Gemma 4 E2B model around 2.5 GB and recommends at least 8 GB RAM, with CPU inference slower; treat that as an optional experiment, not the default for this phone.
+- Current app Kotlin plugin is 2.0.21. Recent LiteRT-LM Android artifacts may require newer Kotlin metadata; do not add an incompatible dependency blindly. First settle the Android build baseline, then select a published compatible SDK release and test on-device.
