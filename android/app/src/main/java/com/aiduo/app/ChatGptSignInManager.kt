@@ -184,7 +184,8 @@ class ChatGptSignInManager(private val activity: Activity) {
 
     private fun writeHttp(output: OutputStream, status: Int, message: String) {
         val reason = when (status) { 200 -> "OK"; 405 -> "Method Not Allowed"; else -> "Bad Request" }
-        val body = "<!doctype html><meta charset=utf-8><title>AI Duo</title><p>" + message + "</p>"
+        val body = ("<!doctype html><meta charset=utf-8><title>AI Duo</title><p>" + message +
+            "</p><p><a href=\"intent://oauth-finished#Intent;scheme=aiduo;package=com.aiduo.app;end\">Return to AI Duo</a></p>")
             .toByteArray(StandardCharsets.UTF_8)
         val headers = "HTTP/1.1 " + status + " " + reason + "\r\n" +
             "Content-Type: text/html; charset=utf-8\r\n" +
