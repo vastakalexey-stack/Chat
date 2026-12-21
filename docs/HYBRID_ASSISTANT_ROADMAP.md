@@ -168,3 +168,12 @@ Important implementation constraints:
 - Pixel 10a official hardware is 8 GB RAM and Google Tensor G4. Start benchmarking with a compact quantized ~1B model rather than assuming a multi-billion-parameter model will be comfortable alongside Android and the assistant UI.
 - Google’s sample describes a Gemma 4 E2B model around 2.5 GB and recommends at least 8 GB RAM, with CPU inference slower; treat that as an optional experiment, not the default for this phone.
 - Current app Kotlin plugin is 2.0.21. Recent LiteRT-LM Android artifacts may require newer Kotlin metadata; do not add an incompatible dependency blindly. First settle the Android build baseline, then select a published compatible SDK release and test on-device.
+
+
+## App connection and diagnostics foundation (2026-12-21)
+
+- Added a launcher-app inventory using Android package visibility for MAIN/LAUNCHER intents rather than requesting broad QUERY_ALL_PACKAGES access.
+- Added app launch and per-app Android App info shortcuts, with package/version display and search.
+- Added checks for AI Duo's own notification-listener, usage-access, write-settings, and battery-optimization special access, with shortcuts to the relevant Android settings screens.
+- Important platform boundary: Android does not let an ordinary app inspect another app's private data, internal health, or arbitrary granted permissions. Each integration must use an official API, an Android intent/document picker, or a separately user-approved special permission. The panel reports only what the platform exposes.
+- Next integration phase: add explicit per-service adapters (Calendar provider with permission, selected document access, notification listener after opt-in, media sessions, Huawei AI Life/Health only through supported interfaces) and a unified capability/status registry. No passwords, message contents, or account data should be collected without an explicit user action.
