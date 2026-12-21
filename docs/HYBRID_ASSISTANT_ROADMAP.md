@@ -6,6 +6,7 @@ Target device: Google Pixel 10a.
 Mode: hybrid (on-device model + cloud model/provider).
 Language and UX: Russian-first, dark interface, voice input and speech output.
 Android access: maximum capability within Android's documented permission model and user-granted special access. No root requirement and no security bypasses.
+Authentication preference: sign in with the user's existing ChatGPT account using the official OpenAI browser-based authorization flow; do not ask the user to find, create, paste, or manage an API key.
 
 ## Current baseline audit (2026-12-21)
 
@@ -25,6 +26,26 @@ Known blockers and gaps:
 - No foreground assistant service, explicit capability registry, durable encrypted settings, or permission onboarding flow.
 - Debug APK is not a production release and backend credentials must never be embedded in the APK.
 
+## ChatGPT account sign-in — required product behavior
+
+Use OpenAI's official **Sign in with ChatGPT / open-source local app** authorization path as the preferred OpenAI connection. The intended UX is:
+1. User taps **Continue with ChatGPT** inside AI Duo.
+2. Android opens the system browser for OpenAI sign-in; user authenticates with the existing ChatGPT account and chooses the account/workspace.
+3. The consent screen separately requests permission to use eligible ChatGPT plan allowance for AI requests. Explain that identity sign-in and plan-usage permission are separate.
+4. Return to AI Duo using a verified redirect/deep link. Verify OAuth state, PKCE, issuer, audience, nonce, and ID-token signature.
+5. Store refresh/access credentials only in protected local storage backed by Android Keystore; never expose tokens to Compose UI, logs, analytics, or the app backend.
+6. Display connected account email, whether plan usage is enabled, model availability, usage/limit status, reconnect, account switch, and disconnect controls.
+7. Make eligible Responses API requests using the user's granted ChatGPT-plan authorization. Discover models dynamically; do not hardcode a model slug or claim the user's ChatGPT conversations/memories are accessible.
+8. Keep local-model inference available when offline or when the user declines plan sharing / reaches a limit. Provide a separately labelled alternative provider only if configured.
+
+Important implementation constraints:
+- OpenAI's published Sign in with ChatGPT DevKit provides a local Node.js SDK (`@siwc/local`) and React UI components. Its documented working desktop example is macOS/Electron, not a native Android SDK. Do not assume the desktop SDK can be imported directly into Kotlin.
+- Investigate an Android-compatible implementation of the documented OAuth + Responses contract, or a supported local Node runtime bridge, before coding the authentication flow. Do not reverse engineer private endpoints or reuse ChatGPT app/browser cookies.
+- The DevKit repository currently states a Noncommercial License v1.0. Review its terms before copying or redistributing any DevKit source/assets. A clean-room implementation against public protocol documentation may be preferable for this Android app.
+- OpenAI plan usage for open-source/local apps is subject to eligibility, authorization, usage limits, and OpenAI terms. A ChatGPT subscription is not an unrestricted API key and does not provide access to the user's ChatGPT conversations or memories.
+- Keep an alternate local model path. Do not require OpenAI login to use offline/local features.
+- If official plan-sharing authorization is unavailable for this Android client/account/region, explain the limitation honestly and do not silently fall back to API-key billing.
+
 ## Target architecture
 
 1. **Android app (Kotlin / Compose)**
@@ -33,9 +54,11 @@ Known blockers and gaps:
    - Explicit permission/status screen. Request permissions only when a feature is enabled.
    - Foreground service only for user-visible ongoing assistant sessions, with a persistent notification and clear stop control.
    - Local conversation store and user-controlled retention/export/deletion.
+   - ChatGPT account connection screen and secure account/profile controls.
 
 2. **Model router**
-   - Provider interface with at least: on-device model and cloud provider.
+   - Provider interface with at least: on-device model and cloud model.
+   - Prefer user-authorized ChatGPT plan usage for OpenAI cloud requests when available; use the official Responses API contract.
    - Local-first routing for offline/private/basic tasks; cloud routing for tasks needing stronger reasoning or web-connected tools.
    - Clear UI indicator showing which provider handles each request.
    - Graceful offline fallback and configurable data-sharing controls.
@@ -46,9 +69,9 @@ Known blockers and gaps:
    - Never claim that a local model is GPT-6 or equivalent.
 
 4. **Backend**
-   - Provider adapters; secrets remain server-side.
-   - Add an OpenAI-compatible provider only where account, regional availability, and network access permit.
-   - Keep a configurable alternative cloud provider for supported regions.
+   - Provider adapters; secrets remain server-side when a server-side provider key is used.
+   - Do not proxy user ChatGPT OAuth tokens through the existing public backend. Prefer direct, secure local client requests where the official contract allows.
+   - Keep a configurable alternative cloud provider for supported regions, with clear indication that it may require separate provider account/billing.
    - TLS verification, authentication, rate limits, usage limits, request timeouts, redacted logs, and privacy notice.
    - Do not forward files, notification content, or personal data to cloud providers without explicit per-feature consent.
 
@@ -71,10 +94,12 @@ Known blockers and gaps:
 - Add settings/data layer, provider interface, capability registry, and permission onboarding.
 - Remove placeholder backend URL from release path; configure environment-specific endpoints safely.
 
-### M2 — Hybrid model routing
+### M2 — ChatGPT sign-in and model routing
+- Validate the official open-source ChatGPT plan-usage flow and eligibility for this local Android project.
+- Choose and document an Android-compatible implementation before integrating it.
+- Implement secure account profiles, token refresh, logout, disconnect, model discovery, and usage/limit UI.
 - Add local inference adapter and model lifecycle.
-- Add cloud provider adapter and router policies.
-- Test airplane-mode behavior and provider failover.
+- Test declined consent, revoked access, expired tokens, usage limits, and airplane-mode fallback.
 
 ### M3 — Phone capabilities
 - Implement document text extraction for supported formats.
@@ -89,4 +114,4 @@ Known blockers and gaps:
 
 ## Immediate next technical task
 
-Inspect the complete Android UI and Gradle configuration, then introduce a small provider abstraction without changing existing behavior. Do not select or bundle a local model until an on-device benchmark on the target phone has established a safe memory/thermal budget.
+Inspect the complete Android UI and Gradle configuration, then introduce a small provider abstraction without changing existing behavior. In parallel, prototype and validate the official ChatGPT account authorization path for Android. Do not select or bundle a local model until an on-device benchmark on the target phone has established a safe memory/thermal budget.
