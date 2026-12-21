@@ -52,4 +52,34 @@ class ChatGptOAuthProtocolTest {
             result
         )
     }
+    @Test fun firstRegistrationIncludesStableHostId() {
+        val hostId = "urn:uuid:00000000-0000-0000-0000-000000000001"
+        val attempt = ChatGptOAuthProtocol.createAttempt(1455, hostId)
+        val url = ChatGptOAuthProtocol.authorizationUrl(attempt, "AI Duo")
+        assertTrue(url.contains("agent_name_hint=AI%20Duo"))
+        assertTrue(url.contains("ext_agent_host_id=urn%3Auuid%3A00000000-0000-0000-0000-000000000001"))
+    }
+
+    @Test fun returningRegistrationReusesIssuedClientId() {
+        val attempt = ChatGptOAuthProtocol.createAttempt(
+            1455,
+            "urn:uuid:00000000-0000-0000-0000-000000000001",
+            "oaiapp_existing"
+        )
+        val url = ChatGptOAuthProtocol.authorizationUrl(attempt, "AI Duo")
+        assertTrue(url.contains("client_id=oaiapp_existing"))
+        assertTrue(!url.contains("dynamic_agent_client"))
+        assertTrue(!url.contains("agent_name_hint"))
+    }
+
+    @Test fun missingStateIsRejected() {
+        val result = ChatGptOAuthProtocol.parseCallback("code=abc123", "expected")
+        assertTrue(result is ChatGptOAuthProtocol.CallbackResult.Failure)
+    }
+
+    @Test fun duplicateAuthorizationCodeIsRejected() {
+        val result = ChatGptOAuthProtocol.parseCallback("code=one&code=two&state=s", "s")
+        assertTrue(result is ChatGptOAuthProtocol.CallbackResult.Failure)
+    }
+
 }
