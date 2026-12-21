@@ -96,7 +96,7 @@ private fun LocalAiScreen(activity: Activity, onSpeak: (String) -> Unit) {
                         memoryStore.repairHistory()
                         memoryStore.recentTurns(16)
                     }
-                    runtime.load(file, history)
+                    runtime.load(file)
                     modelReady = true
                     status = "ИИ работает локально · интернет для ответов не нужен"
                 } catch (e: Exception) {
@@ -122,7 +122,7 @@ private fun LocalAiScreen(activity: Activity, onSpeak: (String) -> Unit) {
             busy = true
             status = "Загружаю локальную модель…"
             try {
-                runtime.load(modelStore.modelFile, history.takeLast(16))
+                runtime.load(modelStore.modelFile)
                 status = "ИИ работает локально · интернет для ответов не нужен"
             } catch (e: Exception) {
                 modelReady = false
@@ -181,11 +181,14 @@ private fun LocalAiScreen(activity: Activity, onSpeak: (String) -> Unit) {
                 if (messages.lastOrNull()?.who == "AI") {
                     messages.removeAt(messages.lastIndex)
                 }
+                if (messages.lastOrNull()?.who == "Ты" && messages.lastOrNull()?.text == text) {
+                    messages.removeAt(messages.lastIndex)
+                }
                 // A failed native generation may leave the in-memory conversation unusable.
                 // Recreate it from completed, persisted exchanges before allowing another prompt.
                 try {
                     val completedHistory = withContext(Dispatchers.IO) { memoryStore.recentTurns(16) }
-                    runtime.load(modelStore.modelFile, completedHistory)
+                    runtime.load(modelStore.modelFile)
                 } catch (reloadError: Exception) {
                     modelReady = false
                     status = "Не удалось восстановить модель после ошибки"
