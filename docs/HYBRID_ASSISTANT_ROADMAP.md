@@ -142,4 +142,9 @@ Important implementation constraints:
 
 ## Immediate next technical task
 
-Implement the native Android authorization manager against the documented loopback OAuth flow, including PKCE, state/nonce validation, OIDC JWKS signature verification, encrypted credential persistence, refresh, account switching, and disconnect. Add protocol tests before connecting the UI. Then implement the ChatGPT Responses provider and adapt the existing Yandex/GigaChat backend as a separate provider. Do not select or bundle a local model until an on-device benchmark on the target phone has established a safe memory/thermal budget.
+1. Obtain a green CI run for the current full branch head, fix all compile/test issues, and produce a debug APK artifact.
+2. Install and exercise the OAuth flow on the Pixel 10a: first registration, returning sign-in, declined consent, callback return, and encrypted credential persistence.
+3. Exercise token refresh, model discovery, and one completed Responses API stream using an eligible ChatGPT account.
+4. Add explicit account switching and a provider/model selector; retain the existing Yandex/GigaChat team mode as a separate option.
+5. Adapt the existing team backend behind the provider contract.
+6. Only then benchmark local models on-device for RAM, thermal load, storage, and latency before selecting a default.
