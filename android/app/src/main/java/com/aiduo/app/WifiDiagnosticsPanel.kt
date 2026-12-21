@@ -1,6 +1,9 @@
 package com.aiduo.app
 
 import android.content.Context
+import android.content.Intent
+import android.net.Uri
+import android.provider.Settings
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -22,6 +25,7 @@ internal fun WifiDiagnosticsPanel(context: Context) {
     var running by remember { mutableStateOf(false) }
     var report by remember { mutableStateOf("Нажми «Проверить сеть». Помощник проверит Wi-Fi, шлюз, DNS и доступность интернета, не меняя настройки роутера.") }
     var error by remember { mutableStateOf<String?>(null) }
+    var gateway by remember { mutableStateOf<String?>(null) }
 
     Surface(
         color = Color(0xFF151D31),
@@ -45,7 +49,9 @@ internal fun WifiDiagnosticsPanel(context: Context) {
                     error = null
                     scope.launch {
                         try {
-                            report = WifiDiagnostics(context).inspect().asReadableText()
+                            val result = WifiDiagnostics(context).inspect()
+                            gateway = result.gateway
+                            report = result.asReadableText()
                         } catch (e: Exception) {
                             error = e.message ?: "Не удалось выполнить диагностику."
                         } finally {
@@ -57,6 +63,29 @@ internal fun WifiDiagnosticsPanel(context: Context) {
                 if (running) CircularProgressIndicator(strokeWidth = 2.dp)
                 else Text("Проверить сеть")
             }
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedButton(onClick = {
+                    val intent = if (android.os.Build.VERSION.SDK_INT >= 29) {
+                        Intent(Settings.Panel.ACTION_INTERNET_CONNECTIVITY)
+                    } else {
+                        Intent(Settings.ACTION_WIFI_SETTINGS)
+                    }
+                    runCatching { context.startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
+                        .onFailure { error = "Не удалось открыть настройки Wi-Fi." }
+                }) { Text("Подключить Wi-Fi") }
+                OutlinedButton(
+                    enabled = !gateway.isNullOrBlank(),
+                    onClick = {
+                        val host = gateway.orEmpty()
+                        val authority = if (host.contains(":")) "[$host]" else host
+                        val uri = Uri.parse("http://$authority")
+                        runCatching {
+                            context.startActivity(Intent(Intent.ACTION_VIEW, uri).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                        }.onFailure { error = "Не удалось открыть страницу роутера." }
+                    }
+                ) { Text("Панель роутера") }
+            }
+            Text("Подключение и вход выполняются тобой через системные настройки/браузер. Помощник не получает пароль Wi-Fi или пароль администратора автоматически.", color = Color(0xFFAAB6D0), fontSize = 10.sp)
             error?.let { Text(it, color = Color(0xFFFF8A8A), fontSize = 12.sp) }
             Text(report, color = Color(0xFFEAF0FF), fontSize = 12.sp, lineHeight = 18.sp)
         }
