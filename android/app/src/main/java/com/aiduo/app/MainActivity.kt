@@ -80,6 +80,7 @@ fun AiDuoScreen(activity: Activity, onSpeak: (String) -> Unit) {
     var pageContext by remember { mutableStateOf("") }
     var showPhoneControls by remember { mutableStateOf(false) }
     var chatGptBusy by remember { mutableStateOf(false) }
+    var useChatGpt by remember { mutableStateOf(false) }
     var chatGptStatus by remember { mutableStateOf("ChatGPT не подключён") }
     val browserView = remember { mutableStateOf<WebView?>(null) }
     val history = remember { mutableStateListOf<Pair<String, String>>() }
@@ -142,8 +143,22 @@ fun AiDuoScreen(activity: Activity, onSpeak: (String) -> Unit) {
             }
             Spacer(Modifier.height(12.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                AiChip("YandexGPT", Blue, Modifier.weight(1f))
-                AiChip("GigaChat", Green, Modifier.weight(1f))
+                FilterChip(
+                    selected = !useChatGpt,
+                    onClick = { useChatGpt = false },
+                    label = { Text("Команда Yandex + GigaChat") }
+                )
+                FilterChip(
+                    selected = useChatGpt,
+                    onClick = { useChatGpt = true },
+                    label = { Text("ChatGPT") }
+                )
+            }
+            if (!useChatGpt) {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    AiChip("YandexGPT", Blue, Modifier.weight(1f))
+                    AiChip("GigaChat", Green, Modifier.weight(1f))
+                }
             }
             Spacer(Modifier.height(12.dp))
             BrowserPanel(webViewState = browserView, onPageCaptured = { pageContext = it })
@@ -199,6 +214,22 @@ fun AiDuoScreen(activity: Activity, onSpeak: (String) -> Unit) {
                         busy = true
                         scope.launch {
                             try {
+                                if (useChatGpt) {
+                                    val priorMessages = history.dropLast(1).mapNotNull { item ->
+                                        val role = when (item.first) {
+                                            "user" -> AiMessage.Role.USER
+                                            "assistant" -> AiMessage.Role.ASSISTANT
+                                            else -> null
+                                        }
+                                        role?.let { AiMessage(it, item.second) }
+                                    }
+                                    val result = ChatGptResponsesProvider(activity).generate(
+                                        AiRequest(prompt = question, conversation = priorMessages)
+                                    )
+                                    lines.add(ChatLine("ChatGPT", result.text))
+                                    history.add("assistant" to result.text)
+                                    onSpeak(result.text)
+                                } else {
                                 val historyJson = JSONArray()
                                 history.forEachIndexed { index, item ->
                                     if (index < history.lastIndex) {
@@ -240,6 +271,7 @@ fun AiDuoScreen(activity: Activity, onSpeak: (String) -> Unit) {
                                 history.add("assistant" to finalText)
                                 pageContext = ""
                                 onSpeak(finalText)
+                                }
                             } catch (e: Exception) {
                                 error = e.message ?: "Не удалось связаться с AI Duo."
                             } finally {
