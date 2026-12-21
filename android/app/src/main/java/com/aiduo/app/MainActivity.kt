@@ -149,13 +149,11 @@ private fun LocalAiScreen(activity: Activity, onSpeak: (String) -> Unit) {
                     val confirmation = "Сохранил в локальную память: $explicitMemory"
                     withContext(Dispatchers.IO) {
                         memoryStore.remember(explicitMemory)
-                        memoryStore.saveTurn("user", text)
-                        memoryStore.saveTurn("assistant", confirmation)
+                        memoryStore.saveExchange(text, confirmation)
                     }
                     messages.add(ChatLine("AI", confirmation))
                     return@launch
                 }
-                withContext(Dispatchers.IO) { memoryStore.saveTurn("user", text) }
                 val memoryContext = withContext(Dispatchers.IO) { memoryStore.relevantMemoryContext(text) }
                 val prompt = if (memoryContext.isBlank()) text else
                     "Локальная память пользователя (используй как справочный контекст):\n$memoryContext\n\nСообщение пользователя:\n$text"
@@ -169,13 +167,24 @@ private fun LocalAiScreen(activity: Activity, onSpeak: (String) -> Unit) {
                 if (finalText.isBlank()) {
                     messages[messages.lastIndex] = ChatLine("AI", "Модель не вернула текст. Попробуй ещё раз.")
                 } else {
-                    withContext(Dispatchers.IO) { memoryStore.saveTurn("assistant", finalText) }
+                    withContext(Dispatchers.IO) { memoryStore.saveExchange(text, finalText) }
                     onSpeak(finalText)
                 }
             } catch (e: Exception) {
                 error = e.message ?: "Ошибка локальной генерации."
-                if (messages.lastOrNull()?.who == "AI" && messages.last().text.isBlank()) {
+                if (messages.lastOrNull()?.who == "AI") {
                     messages.removeAt(messages.lastIndex)
+                }
+                // A failed native generation may leave the in-memory conversation unusable.
+                // Recreate it from completed, persisted exchanges before allowing another prompt.
+                try {
+                    val completedHistory = withContext(Dispatchers.IO) { memoryStore.recentTurns(16) }
+                    runtime.load(modelStore.modelFile, completedHistory)
+                } catch (reloadError: Exception) {
+                    modelReady = false
+                    status = "Не удалось восстановить модель после ошибки"
+                    error = (error ?: "Ошибка генерации.") + " Повторная загрузка: " +
+                        (reloadError.message ?: "неизвестная ошибка")
                 }
             } finally {
                 busy = false
