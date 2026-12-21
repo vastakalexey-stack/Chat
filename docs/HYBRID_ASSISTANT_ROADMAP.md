@@ -119,6 +119,15 @@ Important implementation constraints:
 - Updated the APK workflow so pushes to `hybrid-assistant-foundation` are eligible for CI builds as well as `main`. A workflow run has not yet been confirmed.
 - Confirmed the official Android guidance: use Chrome Custom Tabs/system browser; OpenAI does not publish a dedicated native Android SDK or sample. The open-source plan-usage registration flow documents a loopback callback bound to `127.0.0.1`.
 
+## Progress update (2026-12-21, continued)
+
+- Added `ChatGptOAuthProtocol.kt`: cryptographic PKCE verifier/challenge generation, authorization URL construction for the open-source dynamic-client flow, and strict callback parsing with constant-time state comparison and duplicate-parameter rejection.
+- Added six unit tests for PKCE, dynamic registration/scopes, valid callback, state mismatch, duplicate state, and consent denial.
+- Added JUnit to the Android module.
+- Updated CI to run `testDebugUnitTest` before building the debug APK.
+- GitHub Actions has queued/running builds for the branch. A successful test/build result and APK artifact are not yet confirmed.
+- No OAuth code exchange, ID-token verification, encrypted token storage, model request, or user-facing ChatGPT login has been shipped yet. Those remain blocked until the next secure implementation stages are complete.
+
 ## Immediate next technical task
 
 Implement the native Android authorization manager against the documented loopback OAuth flow, including PKCE, state/nonce validation, OIDC JWKS signature verification, encrypted credential persistence, refresh, account switching, and disconnect. Add protocol tests before connecting the UI. Then implement the ChatGPT Responses provider and adapt the existing Yandex/GigaChat backend as a separate provider. Do not select or bundle a local model until an on-device benchmark on the target phone has established a safe memory/thermal budget.
