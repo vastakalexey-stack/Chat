@@ -166,7 +166,7 @@ internal class LocalMemoryStore(context: Context) : SQLiteOpenHelper(
     companion object {
         fun explicitMemoryRequest(text: String): String? {
             val match = Regex(
-                "^(?:запомни|сохрани в память|помни,? что)\\s*[:—-]?\\s*(.+)$",
+                "^(?:запомни(?:,?\\s*что)?|сохрани в память|помни,?\\s*что)\\s*[:—-]?\\s*(.+)$",
                 setOf(RegexOption.IGNORE_CASE, RegexOption.DOT_MATCHES_ALL)
             ).find(text.trim()) ?: return null
             return match.groupValues[1].trim().takeIf { it.isNotBlank() }
