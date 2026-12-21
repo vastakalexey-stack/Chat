@@ -92,6 +92,21 @@ fun AiDuoScreen(activity: Activity, onSpeak: (String) -> Unit) {
 
     LaunchedEffect(Unit) {
         try {
+            val memory = LocalMemoryStore(activity)
+            val storedTurns = withContext(Dispatchers.IO) { memory.recentTurns(40) }
+            if (storedTurns.isNotEmpty()) {
+                lines.clear()
+                history.clear()
+                storedTurns.forEach { turn ->
+                    val who = if (turn.role == "user") "Ты" else "AI Duo"
+                    lines.add(ChatLine(who, turn.content))
+                    history.add(turn.role to turn.content)
+                }
+            }
+        } catch (_: Exception) {
+            // Keep the assistant usable if a local memory record needs recovery.
+        }
+        try {
             val saved = ChatGptCredentialStore(activity).read()
             if (saved != null) {
                 chatGptConnected = true
@@ -253,6 +268,18 @@ fun AiDuoScreen(activity: Activity, onSpeak: (String) -> Unit) {
                         busy = true
                         scope.launch {
                             try {
+                                val memory = LocalMemoryStore(activity)
+                                withContext(Dispatchers.IO) { memory.saveTurn("user", question) }
+                                val explicitMemory = LocalMemoryStore.explicitMemoryRequest(question)
+                                if (explicitMemory != null) {
+                                    withContext(Dispatchers.IO) { memory.remember(explicitMemory) }
+                                    val savedReply = "Хорошо, сохранил это в локальной памяти телефона. Запись можно будет использовать в следующих разговорах."
+                                    lines.add(ChatLine("AI Duo", savedReply))
+                                    history.add("assistant" to savedReply)
+                                    withContext(Dispatchers.IO) { memory.saveTurn("assistant", savedReply) }
+                                    onSpeak(savedReply)
+                                } else {
+                                val memoryContext = withContext(Dispatchers.IO) { memory.relevantMemoryContext(question) }
                                 if (useChatGpt) {
                                     val priorMessages = history.dropLast(1).mapNotNull { item ->
                                         val role = when (item.first) {
@@ -262,11 +289,17 @@ fun AiDuoScreen(activity: Activity, onSpeak: (String) -> Unit) {
                                         }
                                         role?.let { AiMessage(it, item.second) }
                                     }
+                                    val memoryInstructions = if (memoryContext.isBlank()) {
+                                        "Ты персональный помощник. Учитывай контекст текущего разговора."
+                                    } else {
+                                        "Ты персональный помощник. Ниже — сохранённые пользователем факты; используй их только если они относятся к вопросу. Не выдумывай факты.\nЛокальная память:\n$memoryContext"
+                                    }
                                     val result = ChatGptResponsesProvider(activity).generate(
-                                        AiRequest(prompt = question, conversation = priorMessages)
+                                        AiRequest(prompt = question, conversation = priorMessages, systemInstructions = memoryInstructions)
                                     )
                                     lines.add(ChatLine("ChatGPT", result.text))
                                     history.add("assistant" to result.text)
+                                    withContext(Dispatchers.IO) { memory.saveTurn("assistant", result.text) }
                                     onSpeak(result.text)
                                 } else {
                                 val historyJson = JSONArray()
@@ -281,6 +314,7 @@ fun AiDuoScreen(activity: Activity, onSpeak: (String) -> Unit) {
                                         .put("message", question)
                                         .put("history", historyJson)
                                         .put("page_context", capturedPageContext)
+                                        .put("memory_context", memoryContext)
                                     val request = Request.Builder()
                                         .url(BuildConfig.API_BASE_URL + "api/team-chat")
                                         .post(body.toString().toRequestBody("application/json".toMediaType()))
@@ -308,8 +342,10 @@ fun AiDuoScreen(activity: Activity, onSpeak: (String) -> Unit) {
                                 val finalText = if (sourceText.isNotBlank()) "${joint}\n\nИсточники:\n${sourceText}" else joint
                                 lines.add(ChatLine("Общий вывод", finalText))
                                 history.add("assistant" to finalText)
+                                withContext(Dispatchers.IO) { memory.saveTurn("assistant", finalText) }
                                 pageContext = ""
                                 onSpeak(finalText)
+                                }
                                 }
                             } catch (e: Exception) {
                                 error = e.message ?: "Не удалось связаться с AI Duo."
