@@ -4,7 +4,7 @@ name: Build AI Duo APK
 on:
   workflow_dispatch:
   push:
-    branches: [ main ]
+    branches: [ main, hybrid-assistant-foundation ]
     paths:
       - "android/**"
       - ".github/workflows/build-apk.yml"
