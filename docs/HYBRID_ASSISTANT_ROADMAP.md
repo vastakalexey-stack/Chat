@@ -148,3 +148,15 @@ Important implementation constraints:
 4. Add explicit account switching and a provider/model selector; retain the existing Yandex/GigaChat team mode as a separate option.
 5. Adapt the existing team backend behind the provider contract.
 6. Only then benchmark local models on-device for RAM, thermal load, storage, and latency before selecting a default.
+
+
+## Progress update (2026-12-21, personal memory and Wi-Fi foundation)
+
+- Fixed the CI-reported missing return in ChatGptTokenManager.validCredentials.
+- Added an app-private SQLite store for recent conversation turns and explicit long-term memories. Memory text is encrypted with AES-GCM using an Android Keystore key; credentials remain in their separate encrypted vault.
+- Added explicit memory capture with Russian phrases such as “Запомни, что …”, relevant-memory retrieval by keyword overlap, conversation restore after app restart, and a visible memory panel where the user can review and delete individual saved entries.
+- Memory is not model fine-tuning: it is controlled retrieval and context injection. Automatic extraction of durable preferences from ordinary dialogue remains a later opt-in feature; the app currently saves only explicit memory requests.
+- Added read-only Wi-Fi diagnostics using Android active network/link properties: Wi-Fi transport status, default gateway, DNS servers, local interface addresses, a limited TCP reachability check to the gateway, and an HTTPS connectivity test.
+- Added Android network-state permissions and a diagnostics panel. This does not silently join a Wi-Fi network, log into the router, scan every LAN device, or change router configuration.
+- Next Wi-Fi stage: user-approved connection through Android system Wi-Fi picker; optional router administration through a documented and user-authorized interface. For the user's Huawei WiFi BE3, verify the exact supported management interface before attempting router-specific integration. Never guess admin endpoints or store router passwords in plaintext.
+- Next build gate: run unit tests and assemble the debug APK on the updated branch; no APK or device test is claimed until CI is green.
